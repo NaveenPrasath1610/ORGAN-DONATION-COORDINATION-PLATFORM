@@ -1,0 +1,265 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Clinical network participant profile without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["donor", "hospital", "coordinator"] },
+        "hospitalId": { "type": "string", "maxLength": 128 },
+        "hospitalName": { "type": "string", "maxLength": 160 },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "hospitalId", "hospitalName", "verified", "createdAt", "updatedAt"]
+    },
+    "UserPrivatePII": {
+      "title": "UserPrivatePII",
+      "description": "Isolated private contact details for authenticated users.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "emergencyContact": { "type": "string", "maxLength": 160 },
+        "city": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "phone", "emergencyContact", "city", "updatedAt"]
+    },
+    "HospitalCenter": {
+      "title": "HospitalCenter",
+      "description": "Authorized transplant hospital or procurement center.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "code": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "city": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "region": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "programs": { "type": "array" },
+        "accredited": { "type": "boolean" },
+        "directorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code", "city", "region", "lat", "lng", "programs", "accredited", "directorUid", "createdAt", "updatedAt"]
+    },
+    "DonorPledge": {
+      "title": "DonorPledge",
+      "description": "Anonymized clinical donor pledge record.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "donorCode": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "bloodType": { "type": "string", "enum": ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"] },
+        "hlaMarkers": { "type": "array" },
+        "organsPledged": { "type": "array" },
+        "age": { "type": "number" },
+        "city": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "region": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "consentStatus": { "type": "string", "enum": ["active", "pending_review", "suspended"] },
+        "medicalClearance": { "type": "string", "enum": ["cleared", "evaluation", "deferred"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "donorCode", "bloodType", "hlaMarkers", "organsPledged", "age", "city", "region", "consentStatus", "medicalClearance", "createdAt", "updatedAt"]
+    },
+    "AvailableOrgan": {
+      "title": "AvailableOrgan",
+      "description": "Active organ procurement offer with cold ischemia timing.",
+      "type": "object",
+      "properties": {
+        "organCode": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "organType": { "type": "string", "enum": ["Heart", "Kidney", "Liver", "Lungs", "Pancreas", "Cornea"] },
+        "bloodType": { "type": "string", "enum": ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"] },
+        "hlaMarkers": { "type": "array" },
+        "donorAge": { "type": "number" },
+        "procurementHospitalId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "procurementHospitalName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "procurementCity": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "coldIschemiaLimitHours": { "type": "number" },
+        "harvestedAtMs": { "type": "number" },
+        "status": { "type": "string", "enum": ["available", "matched", "in_transit", "transplanted", "expired"] },
+        "allocatedMatchId": { "type": "string", "maxLength": 128 },
+        "registeredByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["organCode", "organType", "bloodType", "hlaMarkers", "donorAge", "procurementHospitalId", "procurementHospitalName", "procurementCity", "lat", "lng", "coldIschemiaLimitHours", "harvestedAtMs", "status", "allocatedMatchId", "registeredByUid", "createdAt", "updatedAt"]
+    },
+    "RecipientCase": {
+      "title": "RecipientCase",
+      "description": "Anonymized transplant recipient waitlist case.",
+      "type": "object",
+      "properties": {
+        "caseCode": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "organNeeded": { "type": "string", "enum": ["Heart", "Kidney", "Liver", "Lungs", "Pancreas", "Cornea"] },
+        "bloodType": { "type": "string", "enum": ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"] },
+        "hlaMarkers": { "type": "array" },
+        "urgencyScore": { "type": "number" },
+        "urgencyTier": { "type": "string", "enum": ["Status 1A", "High Priority", "Standard"] },
+        "hospitalId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hospitalName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "waitlistDays": { "type": "number" },
+        "status": { "type": "string", "enum": ["waiting", "matched", "transplanted"] },
+        "registeredByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["caseCode", "organNeeded", "bloodType", "hlaMarkers", "urgencyScore", "urgencyTier", "hospitalId", "hospitalName", "city", "lat", "lng", "waitlistDays", "status", "registeredByUid", "createdAt", "updatedAt"]
+    },
+    "AllocationMatch": {
+      "title": "AllocationMatch",
+      "description": "Computed donor-recipient organ allocation match record.",
+      "type": "object",
+      "properties": {
+        "organId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organCode": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "organType": { "type": "string", "enum": ["Heart", "Kidney", "Liver", "Lungs", "Pancreas", "Cornea"] },
+        "recipientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientCaseCode": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "procurementHospitalId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "recipientHospitalId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "compatibilityScore": { "type": "number" },
+        "aboMatchType": { "type": "string", "enum": ["Identical", "Compatible"] },
+        "hlaMatchedCount": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "estimatedTransportHours": { "type": "number" },
+        "coldIschemiaRemainingHours": { "type": "number" },
+        "status": { "type": "string", "enum": ["proposed", "accepted", "in_transit", "completed", "declined"] },
+        "channelId": { "type": "string", "maxLength": 128 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["organId", "organCode", "organType", "recipientId", "recipientCaseCode", "procurementHospitalId", "recipientHospitalId", "compatibilityScore", "aboMatchType", "hlaMatchedCount", "distanceKm", "estimatedTransportHours", "coldIschemiaRemainingHours", "status", "channelId", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "CoordinationChannel": {
+      "title": "CoordinationChannel",
+      "description": "Secure communication channel for transplant coordination.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "channelType": { "type": "string", "enum": ["allocation", "procurement", "regional_ops"] },
+        "matchId": { "type": "string", "maxLength": 128 },
+        "organCode": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["active", "archived"] },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastMessagePreview": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "channelType", "matchId", "organCode", "status", "createdByUid", "lastMessagePreview", "createdAt", "updatedAt"]
+    },
+    "ChannelMember": {
+      "title": "ChannelMember",
+      "description": "Authorized participant within a secure coordination channel.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["coordinator", "hospital", "surgeon"] },
+        "hospitalName": { "type": "string", "maxLength": 160 },
+        "addedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "hospitalName", "addedByUid", "joinedAt"]
+    },
+    "ChannelMessage": {
+      "title": "ChannelMessage",
+      "description": "Audit-logged message inside a coordination channel.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderRole": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "senderHospital": { "type": "string", "maxLength": 160 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "priority": { "type": "string", "enum": ["routine", "urgent", "critical"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "senderRole", "senderHospital", "body", "priority", "createdAt"]
+    },
+    "SystemStatus": {
+      "title": "SystemStatus",
+      "description": "System initialization sentinel document.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded", "seededByUid", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Platform administrator marker.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Non-PII clinical network profile for authenticated participants."
+    },
+    "/userPrivate/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivatePII" },
+      "description": "Isolated PII contact details strictly accessible by owner or admin."
+    },
+    "/hospitals/{hospitalId}": {
+      "schema": { "$ref": "#/entities/HospitalCenter" },
+      "description": "Registry of authorized transplant hospitals and procurement centers."
+    },
+    "/donorPledges/{pledgeId}": {
+      "schema": { "$ref": "#/entities/DonorPledge" },
+      "description": "Anonymized donor registration pledges."
+    },
+    "/donorOrgans/{organId}": {
+      "schema": { "$ref": "#/entities/AvailableOrgan" },
+      "description": "Live available donor organs with cold ischemia windows."
+    },
+    "/recipients/{recipientId}": {
+      "schema": { "$ref": "#/entities/RecipientCase" },
+      "description": "Anonymized recipient waitlist cases."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/AllocationMatch" },
+      "description": "Real-time organ-recipient compatibility matches and allocation states."
+    },
+    "/channels/{channelId}": {
+      "schema": { "$ref": "#/entities/CoordinationChannel" },
+      "description": "Secure transplant coordination communication channels."
+    },
+    "/channels/{channelId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/ChannelMember" },
+      "description": "Channel participant membership subcollection."
+    },
+    "/channels/{channelId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChannelMessage" },
+      "description": "Messages posted inside a coordination channel."
+    },
+    "/system/{docId}": {
+      "schema": { "$ref": "#/entities/SystemStatus" },
+      "description": "System initialization metadata."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Administrator role markers."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Meridian Transplant Network",
+  "description": "Organ donation coordination platform connecting registered donors, authorized hospitals, and transplant coordination teams with real-time compatibility matching and secure clinical channels.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

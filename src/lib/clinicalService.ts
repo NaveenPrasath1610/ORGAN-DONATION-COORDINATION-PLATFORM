@@ -1,5 +1,6 @@
 import { User } from 'firebase/auth';
 import {
+  deleteDoc,
   doc,
   getDoc,
   serverTimestamp,
@@ -69,7 +70,7 @@ export async function ensureUserProfile(user: User): Promise<UserProfile> {
       displayName,
       role: adminBoot ? 'coordinator' : 'donor',
       hospitalId: '',
-      hospitalName: adminBoot ? 'Meridian Regional Command' : '',
+      hospitalName: adminBoot ? 'Organ Platform Regional Command' : '',
       verified: adminBoot,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -77,7 +78,7 @@ export async function ensureUserProfile(user: User): Promise<UserProfile> {
 
     const privateData: Record<string, unknown> = {
       uid: user.uid,
-      email: clampStr(user.email || 'unknown@meridian.org', 200),
+      email: clampStr(user.email || 'unknown@organplatform.org', 200),
       phone: '',
       emergencyContact: '',
       city: '',
@@ -94,7 +95,7 @@ export async function ensureUserProfile(user: User): Promise<UserProfile> {
       displayName,
       role: adminBoot ? 'coordinator' : 'donor',
       hospitalId: '',
-      hospitalName: adminBoot ? 'Meridian Regional Command' : '',
+      hospitalName: adminBoot ? 'Organ Platform Regional Command' : '',
       verified: adminBoot,
     };
   } catch (error) {
@@ -325,6 +326,109 @@ export async function registerRecipientCase(
   }
 }
 
+export async function registerSelfWaitlistCase(
+  uid: string,
+  input: {
+    organNeeded: OrganType;
+    bloodType: BloodType;
+    hlaMarkers: string[];
+    city: string;
+    hospital: HospitalCenter | null;
+  }
+): Promise<string> {
+  const recipientId = makeSafeId('rec_self');
+  const caseCode = `REC-${Math.floor(1000 + Math.random() * 9000)}`;
+  const path = `recipients/${recipientId}`;
+  const cleanCity = clampStr(input.hospital ? input.hospital.city : input.city, 120);
+  const safeCity = cleanCity.length >= 2 ? cleanCity : 'Unspecified';
+
+  try {
+    await setDoc(doc(db, 'recipients', recipientId), {
+      caseCode,
+      organNeeded: input.organNeeded,
+      bloodType: input.bloodType,
+      hlaMarkers: input.hlaMarkers.slice(0, 6),
+      urgencyScore: 40,
+      urgencyTier: 'Standard',
+      hospitalId: input.hospital ? input.hospital.id : 'self_registered',
+      hospitalName: input.hospital
+        ? clampStr(input.hospital.name, 160)
+        : 'Pending Center Assignment',
+      city: safeCity,
+      lat: input.hospital ? input.hospital.lat : 39.8283,
+      lng: input.hospital ? input.hospital.lng : -98.5795,
+      waitlistDays: 0,
+      status: 'waiting',
+      registeredByUid: uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return recipientId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateSelfWaitlistCase(
+  recipientId: string,
+  input: {
+    organNeeded: OrganType;
+    bloodType: BloodType;
+    hlaMarkers: string[];
+    city: string;
+    hospital: HospitalCenter | null;
+  }
+): Promise<void> {
+  const path = `recipients/${recipientId}`;
+  const cleanCity = clampStr(input.hospital ? input.hospital.city : input.city, 120);
+  const safeCity = cleanCity.length >= 2 ? cleanCity : 'Unspecified';
+
+  try {
+    await updateDoc(doc(db, 'recipients', recipientId), {
+      organNeeded: input.organNeeded,
+      bloodType: input.bloodType,
+      hlaMarkers: input.hlaMarkers.slice(0, 6),
+      hospitalId: input.hospital ? input.hospital.id : 'self_registered',
+      hospitalName: input.hospital
+        ? clampStr(input.hospital.name, 160)
+        : 'Pending Center Assignment',
+      city: safeCity,
+      lat: input.hospital ? input.hospital.lat : 39.8283,
+      lng: input.hospital ? input.hospital.lng : -98.5795,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function withdrawSelfWaitlistCase(
+  recipientId: string
+): Promise<void> {
+  const path = `recipients/${recipientId}`;
+  try {
+    await deleteDoc(doc(db, 'recipients', recipientId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function updateRecipientClinicalReview(
+  recipientId: string,
+  updates: { urgencyScore: number; urgencyTier: UrgencyTier }
+): Promise<void> {
+  const path = `recipients/${recipientId}`;
+  try {
+    await updateDoc(doc(db, 'recipients', recipientId), {
+      urgencyScore: Math.min(100, Math.max(1, Math.round(updates.urgencyScore))),
+      urgencyTier: updates.urgencyTier,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 export async function allocateOrganToCandidate(
   user: User,
   profile: UserProfile,
@@ -396,7 +500,7 @@ export async function allocateOrganToCandidate(
     uid: user.uid,
     displayName: clampStr(profile.displayName, 120),
     role: profile.role === 'hospital' ? 'hospital' : 'coordinator',
-    hospitalName: clampStr(profile.hospitalName || 'Meridian Regional Command', 160),
+    hospitalName: clampStr(profile.hospitalName || 'Organ Platform Regional Command', 160),
     addedByUid: user.uid,
     joinedAt: serverTimestamp(),
   });
@@ -405,7 +509,7 @@ export async function allocateOrganToCandidate(
     senderUid: user.uid,
     senderName: clampStr(profile.displayName, 120),
     senderRole: profile.role,
-    senderHospital: clampStr(profile.hospitalName || 'Meridian Regional Command', 160),
+    senderHospital: clampStr(profile.hospitalName || 'Organ Platform Regional Command', 160),
     body: initialMsg,
     priority: 'urgent',
     createdAt: serverTimestamp(),
@@ -469,7 +573,7 @@ export async function advanceMatchWorkflow(
       senderUid: user.uid,
       senderName: clampStr(profile.displayName, 120),
       senderRole: profile.role,
-      senderHospital: clampStr(profile.hospitalName || 'Meridian Regional Command', 160),
+      senderHospital: clampStr(profile.hospitalName || 'Organ Platform Regional Command', 160),
       body: clampStr(statusText, 2000),
       priority: nextStatus === 'in_transit' ? 'critical' : 'urgent',
       createdAt: serverTimestamp(),
@@ -517,7 +621,7 @@ export async function createCoordinationChannel(
     uid: user.uid,
     displayName: clampStr(profile.displayName, 120),
     role: profile.role === 'hospital' ? 'hospital' : 'coordinator',
-    hospitalName: clampStr(profile.hospitalName || 'Meridian Regional Command', 160),
+    hospitalName: clampStr(profile.hospitalName || 'Organ Platform Regional Command', 160),
     addedByUid: user.uid,
     joinedAt: serverTimestamp(),
   });
@@ -526,7 +630,7 @@ export async function createCoordinationChannel(
     senderUid: user.uid,
     senderName: clampStr(profile.displayName, 120),
     senderRole: profile.role,
-    senderHospital: clampStr(profile.hospitalName || 'Meridian Regional Command', 160),
+    senderHospital: clampStr(profile.hospitalName || 'Organ Platform Regional Command', 160),
     body: clampStr(input.initialMessage, 2000),
     priority: 'routine',
     createdAt: serverTimestamp(),
@@ -553,7 +657,7 @@ export async function joinChannelIfNeeded(
         uid: user.uid,
         displayName: clampStr(profile.displayName, 120),
         role: profile.role === 'hospital' ? 'hospital' : 'coordinator',
-        hospitalName: clampStr(profile.hospitalName || 'Meridian Regional Command', 160),
+        hospitalName: clampStr(profile.hospitalName || 'Organ Platform Regional Command', 160),
         addedByUid: user.uid,
         joinedAt: serverTimestamp(),
       });
@@ -582,7 +686,7 @@ export async function sendChannelMessage(
     senderUid: user.uid,
     senderName: clampStr(profile.displayName, 120),
     senderRole: profile.role,
-    senderHospital: clampStr(profile.hospitalName || 'Meridian Regional Command', 160),
+    senderHospital: clampStr(profile.hospitalName || 'Organ Platform Regional Command', 160),
     body: cleanBody,
     priority,
     createdAt: serverTimestamp(),
@@ -783,7 +887,7 @@ export async function loadSampleClinicalRegistry(
       uid: user.uid,
       displayName: clampStr(profile.displayName, 120),
       role: 'coordinator',
-      hospitalName: clampStr(profile.hospitalName || 'Meridian Regional Command', 160),
+      hospitalName: clampStr(profile.hospitalName || 'Organ Platform Regional Command', 160),
       addedByUid: user.uid,
       joinedAt: serverTimestamp(),
     });
@@ -791,7 +895,7 @@ export async function loadSampleClinicalRegistry(
       senderUid: user.uid,
       senderName: clampStr(profile.displayName, 120),
       senderRole: profile.role,
-      senderHospital: clampStr(profile.hospitalName || 'Meridian Regional Command', 160),
+      senderHospital: clampStr(profile.hospitalName || 'Organ Platform Regional Command', 160),
       body: 'Regional procurement flight readiness confirmed for Boston and Baltimore corridors. Active organ offer ORG-9042 (Heart, O-) ready for real-time compatibility scoring.',
       priority: 'urgent',
       createdAt: serverTimestamp(),

@@ -363,15 +363,34 @@ service cloud.firestore {
 
     // Recipient Waitlist Cases
     match /recipients/{recipientId} {
-      allow get: if isClinicalTeam() && isValidId(recipientId);
-      allow list: if isClinicalTeam() && resource.data.status is string;
-      allow create: if isClinicalTeam() && isValidId(recipientId) &&
+      allow get: if isValidId(recipientId) && (
+        isClinicalTeam() ||
+        (isSignedIn() && existing().registeredByUid == request.auth.uid)
+      );
+      allow list: if (isClinicalTeam() && resource.data.status is string) ||
+        (isSignedIn() && resource.data.registeredByUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(recipientId) &&
         isValidRecipientCase(incoming()) &&
         incoming().registeredByUid == request.auth.uid &&
-        exists(/databases/$(database)/documents/hospitals/$(incoming().hospitalId)) &&
         incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time;
-      allow update: if isClinicalTeam() && isValidId(recipientId) &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isClinicalTeam() &&
+            exists(/databases/$(database)/documents/hospitals/$(incoming().hospitalId))
+          ) ||
+          (
+            incoming().status == 'waiting' &&
+            incoming().urgencyTier == 'Standard' &&
+            incoming().urgencyScore >= 1 && incoming().urgencyScore <= 50 &&
+            incoming().waitlistDays == 0 &&
+            (
+              incoming().hospitalId == 'self_registered' ||
+              exists(/databases/$(database)/documents/hospitals/$(incoming().hospitalId))
+            )
+          )
+        );
+      allow update: if isSignedIn() && isValidId(recipientId) &&
         isValidRecipientCase(incoming()) &&
         incoming().registeredByUid == existing().registeredByUid &&
         incoming().caseCode == existing().caseCode &&
@@ -380,11 +399,28 @@ service cloud.firestore {
         (
           isAdmin() ||
           (
+            isClinicalTeam() &&
             existing().status != 'transplanted' &&
             incoming().diff(existing()).affectedKeys().hasOnly(['urgencyScore', 'urgencyTier', 'status', 'waitlistDays', 'updatedAt'])
+          ) ||
+          (
+            existing().registeredByUid == request.auth.uid &&
+            existing().status == 'waiting' &&
+            incoming().urgencyScore == existing().urgencyScore &&
+            incoming().urgencyTier == existing().urgencyTier &&
+            incoming().waitlistDays == existing().waitlistDays &&
+            incoming().status == existing().status &&
+            (
+              incoming().hospitalId == 'self_registered' ||
+              exists(/databases/$(database)/documents/hospitals/$(incoming().hospitalId))
+            ) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['organNeeded', 'bloodType', 'hlaMarkers', 'hospitalId', 'hospitalName', 'city', 'lat', 'lng', 'updatedAt'])
           )
         );
-      allow delete: if isAdmin() && isValidId(recipientId);
+      allow delete: if isValidId(recipientId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().registeredByUid == request.auth.uid && existing().status == 'waiting')
+      );
     }
 
     // Real-Time Allocation Matches

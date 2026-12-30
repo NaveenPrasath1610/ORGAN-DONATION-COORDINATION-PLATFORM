@@ -235,7 +235,7 @@
     },
     "/recipients/{recipientId}": {
       "schema": { "$ref": "#/entities/RecipientCase" },
-      "description": "Anonymized recipient waitlist cases."
+      "description": "Anonymized recipient waitlist cases registered by clinical teams or self-registered patients awaiting clinical review."
     },
     "/matches/{matchId}": {
       "schema": { "$ref": "#/entities/AllocationMatch" },

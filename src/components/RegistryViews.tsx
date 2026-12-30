@@ -28,6 +28,7 @@ import {
   registerAvailableOrgan,
   registerRecipientCase,
   updateDonorMedicalClearance,
+  updateRecipientClinicalReview,
   updateUserRoleAuthorization,
 } from '../lib/clinicalService';
 
@@ -72,6 +73,15 @@ export function RegistryViews({
   const [recWaitDays, setRecWaitDays] = useState(45);
   const [recHla, setRecHla] = useState<string[]>(['A2', 'A24', 'B7', 'B51', 'DR4', 'DR15']);
   const [recHospitalId, setRecHospitalId] = useState('');
+
+  // Coordinator clinical review state for waiting cases
+  const [reviewingRecipientId, setReviewingRecipientId] = useState<string | null>(null);
+  const [reviewScore, setReviewScore] = useState(40);
+  const [reviewTier, setReviewTier] = useState<UrgencyTier>('Standard');
+  const [savingReview, setSavingReview] = useState(false);
+
+  const isVerifiedCoordinator =
+    profile.role === 'coordinator' && profile.verified;
 
   // Hospital form state
   const [hospName, setHospName] = useState('');
@@ -184,10 +194,32 @@ export function RegistryViews({
         newRole === 'hospital' && center
           ? center.name
           : newRole === 'coordinator'
-          ? 'Meridian Regional Command'
+          ? 'Organ Platform Regional Command'
           : '',
     });
     setStatusMessage(`Updated authorization for ${target.displayName} (${newRole}).`);
+  };
+
+  const handleStartReview = (recipient: RecipientCase) => {
+    setReviewingRecipientId(recipient.id);
+    setReviewScore(recipient.urgencyScore);
+    setReviewTier(recipient.urgencyTier);
+  };
+
+  const handleSaveReview = async (recipient: RecipientCase) => {
+    setSavingReview(true);
+    try {
+      await updateRecipientClinicalReview(recipient.id, {
+        urgencyScore: reviewScore,
+        urgencyTier: reviewTier,
+      });
+      setReviewingRecipientId(null);
+      setStatusMessage(
+        `Updated clinical priority for ${recipient.caseCode} to ${reviewScore} (${reviewTier}).`
+      );
+    } finally {
+      setSavingReview(false);
+    }
   };
 
   const q = searchQuery.trim().toLowerCase();
@@ -649,15 +681,74 @@ export function RegistryViews({
                       </td>
                       <td className="py-3 px-3">
                         <div className="text-slate-900">{r.hospitalName}</div>
-                        <div className="text-xs text-slate-500">{r.city}</div>
+                        <div className="text-xs text-slate-500">
+                          {r.city}
+                          {r.hospitalId === 'self_registered' && (
+                            <span className="text-amber-700"> · Pending clinical review</span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-3 text-right">
-                        <span className="font-mono tabular-nums font-semibold text-slate-900">
-                          {r.urgencyScore}
-                        </span>
-                        <span className="text-xs text-slate-500 ml-1.5">
-                          ({r.urgencyTier})
-                        </span>
+                        {reviewingRecipientId === r.id ? (
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                            <input
+                              type="number"
+                              min={1}
+                              max={100}
+                              value={reviewScore}
+                              onChange={(e) => setReviewScore(Number(e.target.value))}
+                              aria-label="Urgency score"
+                              className="w-16 px-2 py-1 text-xs font-mono bg-white border border-slate-300 rounded focus:outline-none focus:border-teal-700"
+                            />
+                            <select
+                              value={reviewTier}
+                              onChange={(e) => setReviewTier(e.target.value as UrgencyTier)}
+                              aria-label="Urgency tier"
+                              className="px-2 py-1 text-xs bg-white border border-slate-300 rounded focus:outline-none focus:border-teal-700"
+                            >
+                              {URGENCY_TIERS.map((tier) => (
+                                <option key={tier} value={tier}>
+                                  {tier}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              disabled={savingReview}
+                              onClick={() => handleSaveReview(r)}
+                              className="px-2 py-1 text-xs font-medium text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded whitespace-nowrap"
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setReviewingRecipientId(null)}
+                              className="px-1.5 py-1 text-xs text-slate-500 hover:text-slate-800"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-2">
+                            <span>
+                              <span className="font-mono tabular-nums font-semibold text-slate-900">
+                                {r.urgencyScore}
+                              </span>
+                              <span className="text-xs text-slate-500 ml-1.5">
+                                ({r.urgencyTier})
+                              </span>
+                            </span>
+                            {isVerifiedCoordinator && r.status === 'waiting' && (
+                              <button
+                                type="button"
+                                onClick={() => handleStartReview(r)}
+                                className="text-xs font-medium text-teal-700 hover:text-teal-900 hover:underline whitespace-nowrap"
+                              >
+                                Review
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-600">
                         {r.waitlistDays}d

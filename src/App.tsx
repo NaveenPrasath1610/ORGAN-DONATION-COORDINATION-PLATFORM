@@ -16,6 +16,7 @@ import {
 } from 'firebase/firestore';
 import {
   Activity,
+  Bot,
   Building2,
   ClipboardList,
   Compass,
@@ -53,6 +54,7 @@ import { MatchFinder } from './components/MatchFinder';
 import { RegistryViews } from './components/RegistryViews';
 import { DonorPortal } from './components/DonorPortal';
 import { SecureChannels } from './components/SecureChannels';
+import { CoordinationBot } from './components/CoordinationBot';
 
 type WorkspaceTab =
   | 'matching'
@@ -62,7 +64,8 @@ type WorkspaceTab =
   | 'channels'
   | 'hospitals'
   | 'team'
-  | 'donor_portal';
+  | 'donor_portal'
+  | 'bot';
 
 function MeridianWorkspace() {
   const [user, setUser] = useState<User | null>(null);
@@ -74,6 +77,7 @@ function MeridianWorkspace() {
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('matching');
   const [activeChannelId, setActiveChannelId] = useState<string>('');
+  const [botDrawerOpen, setBotDrawerOpen] = useState(false);
 
   // Live Firestore collections
   const [hospitals, setHospitals] = useState<HospitalCenter[]>([]);
@@ -82,6 +86,7 @@ function MeridianWorkspace() {
   const [matches, setMatches] = useState<AllocationMatch[]>([]);
   const [channels, setChannels] = useState<CoordinationChannel[]>([]);
   const [donorPledges, setDonorPledges] = useState<DonorPledge[]>([]);
+  const [myWaitingCases, setMyWaitingCases] = useState<RecipientCase[]>([]);
   const [usersDirectory, setUsersDirectory] = useState<UserProfile[]>([]);
 
   // Auth Readiness Gate
@@ -183,6 +188,36 @@ function MeridianWorkspace() {
         );
       },
       (error) => handleFirestoreError(error, OperationType.LIST, 'donorPledges')
+    );
+    return unsub;
+  }, [authReady, user?.uid, isClinicalTeam]);
+
+  // Signed-in user's own organ waiting cases (when not clinical team)
+  useEffect(() => {
+    if (!authReady || !user || isClinicalTeam) {
+      setMyWaitingCases([]);
+      return;
+    }
+    const q = query(
+      collection(db, 'recipients'),
+      where('registeredByUid', '==', user.uid),
+      limit(10)
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<RecipientCase, 'id'>),
+        }));
+        setMyWaitingCases(
+          list.sort(
+            (a, b) =>
+              (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0)
+          )
+        );
+      },
+      (error) => handleFirestoreError(error, OperationType.LIST, 'recipients')
     );
     return unsub;
   }, [authReady, user?.uid, isClinicalTeam]);
@@ -322,6 +357,14 @@ function MeridianWorkspace() {
 
   const myDonorPledge =
     donorPledges.find((d) => d.ownerUid === user.uid) || null;
+  const userWaitingCases = isClinicalTeam
+    ? recipients
+        .filter((r) => r.registeredByUid === user.uid)
+        .sort(
+          (a, b) =>
+            (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0)
+        )
+    : myWaitingCases;
 
   const navItems: {
     id: WorkspaceTab;
@@ -373,8 +416,14 @@ function MeridianWorkspace() {
     },
     {
       id: 'donor_portal',
-      label: 'Donor Pledge Portal',
+      label: 'Donation & Waiting',
       icon: HeartHandshake,
+      show: true,
+    },
+    {
+      id: 'bot',
+      label: 'Coordination Bot',
+      icon: Bot,
       show: true,
     },
   ];
@@ -394,7 +443,7 @@ function MeridianWorkspace() {
       <aside className="lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col shrink-0">
         <div className="px-5 py-4 border-b border-slate-200">
           <div className="text-base font-bold tracking-tight text-slate-900 font-display whitespace-nowrap">
-            Meridian Network
+            Organ Platform
           </div>
           <div className="text-xs text-slate-500 mt-0.5 truncate">
             {profile.hospitalName || 'Registered Donor Account'}
@@ -452,7 +501,7 @@ function MeridianWorkspace() {
         {/* Workspace Top Bar with Contextual Breadcrumb & Primary Action */}
         <header className="bg-white border-b border-slate-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="text-sm text-slate-500 flex items-center gap-2">
-            <span>Meridian</span>
+            <span>Organ Platform</span>
             <span aria-hidden="true">/</span>
             <span className="font-semibold text-slate-900">{activeNavLabel}</span>
           </div>
@@ -468,6 +517,14 @@ function MeridianWorkspace() {
                 {seeding ? 'Loading Sample Data...' : 'Load Sample Clinical Registry'}
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setBotDrawerOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 bg-white hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap shrink-0"
+            >
+              <Bot className="w-3.5 h-3.5 text-teal-700" />
+              Coordination Bot
+            </button>
             {isClinicalTeam && (
               <button
                 type="button"
@@ -575,11 +632,36 @@ function MeridianWorkspace() {
             <DonorPortal
               user={user}
               existingPledge={myDonorPledge}
+              myWaitingCases={userWaitingCases}
+              hospitals={hospitals}
+            />
+          )}
+
+          {activeTab === 'bot' && (
+            <CoordinationBot
+              profile={profile}
+              organs={organs}
+              recipients={recipients}
+              matches={matches}
               hospitals={hospitals}
             />
           )}
         </main>
       </div>
+
+      {botDrawerOpen && (
+        <div className="fixed inset-y-0 right-0 w-full max-w-md z-40 border-l border-slate-200 bg-white shadow-xl">
+          <CoordinationBot
+            profile={profile}
+            organs={organs}
+            recipients={recipients}
+            matches={matches}
+            hospitals={hospitals}
+            compactDrawer
+            onCloseDrawer={() => setBotDrawerOpen(false)}
+          />
+        </div>
+      )}
     </div>
   );
 }

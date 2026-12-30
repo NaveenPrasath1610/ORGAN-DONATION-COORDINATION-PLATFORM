@@ -20,7 +20,7 @@ export function LandingPortal({
             href="#overview"
             className="text-lg font-bold tracking-tight text-slate-900 font-display whitespace-nowrap shrink-0"
           >
-            Meridian Network
+            Organ Platform
           </a>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
@@ -46,7 +46,7 @@ export function LandingPortal({
               href="#donors"
               className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
             >
-              Donor Registry
+              Donation &amp; Waiting
             </a>
           </nav>
 
@@ -76,11 +76,11 @@ export function LandingPortal({
                   Precision organ matching and real-time hospital coordination.
                 </h1>
                 <p className="text-base text-slate-600 leading-relaxed max-w-xl mb-8">
-                  Meridian connects registered donors, accredited transplant
-                  hospitals, and regional procurement coordinators inside a
-                  single verified clinical workspace—combining deterministic
-                  ABO/HLA compatibility scoring with cold-ischemia dispatch and
-                  audit-logged communication channels.
+                  Organ Platform connects registered organ donors, waiting list
+                  patients, accredited transplant hospitals, and regional
+                  coordinators inside one verified workspace. Sign in to submit
+                  an organ donation pledge or register for the organ waiting
+                  list with real-time ABO/HLA compatibility matching.
                 </p>
 
                 {authError && (
@@ -172,14 +172,15 @@ export function LandingPortal({
             </div>
             <div id="donors">
               <p className="text-xs font-mono text-slate-500 mb-1.5">
-                04 / Coordination
+                04 / Registration
               </p>
               <h2 className="text-base font-semibold text-slate-900 mb-1.5">
-                Immutable Dispatch Channels
+                Donation &amp; Waiting Portal
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Dedicated member-gated channels link procurement surgeons,
-                recipient centers, and regional coordinators in real time.
+                Register an organ donation pledge or submit a waiting list
+                request directly, with clinical review and real-time dispatch
+                channels.
               </p>
             </div>
           </div>
@@ -200,7 +201,7 @@ export function LandingPortal({
                   Evelyn Clark, RN
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5 mb-2">
-                  Director of Regional Allocation · Meridian Command Desk
+                  Director of Regional Allocation · Organ Platform Command Desk
                 </p>
                 <p className="text-sm text-slate-600 leading-relaxed">
                   &ldquo;Having real-time HLA scoring paired directly with
@@ -240,7 +241,7 @@ export function LandingPortal({
 
       <footer className="bg-white border-t border-slate-200 py-5">
         <div className="max-w-7xl mx-auto px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
-          <span>Meridian Transplant Network · Clinical Coordination System</span>
+          <span>Organ Platform · Clinical Coordination System</span>
           <span>Authorized Medical Centers &amp; Verified Donors Only</span>
         </div>
       </footer>
